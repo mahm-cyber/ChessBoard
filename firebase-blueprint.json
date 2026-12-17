@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile storing FIDE ELO rating, match statistics, and cognitive IQ summary without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the player."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Public display name shown at the chess table."
+        },
+        "elo": {
+          "type": "number",
+          "description": "Current FIDE-calibrated ELO rating (400-3200)."
+        },
+        "peakElo": {
+          "type": "number",
+          "description": "Highest ELO rating achieved (400-3200)."
+        },
+        "gamesPlayed": {
+          "type": "number",
+          "description": "Total completed rated matches."
+        },
+        "wins": {
+          "type": "number",
+          "description": "Total rated victories."
+        },
+        "losses": {
+          "type": "number",
+          "description": "Total rated defeats."
+        },
+        "draws": {
+          "type": "number",
+          "description": "Total rated draws."
+        },
+        "winStreak": {
+          "type": "number",
+          "description": "Current consecutive win streak."
+        },
+        "bestWinStreak": {
+          "type": "number",
+          "description": "Best consecutive win streak."
+        },
+        "avgAccuracy": {
+          "type": "number",
+          "description": "Rolling average move accuracy percentage (0-100)."
+        },
+        "latestIq": {
+          "type": "number",
+          "description": "Most recent Cognitive IQ Index score (0 if not yet tested, or 76-144)."
+        },
+        "peakIq": {
+          "type": "number",
+          "description": "Highest Cognitive IQ Index score achieved."
+        },
+        "iqTestsTaken": {
+          "type": "number",
+          "description": "Number of completed cognitive IQ assessments."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "elo",
+        "peakElo",
+        "gamesPlayed",
+        "wins",
+        "losses",
+        "draws",
+        "winStreak",
+        "bestWinStreak",
+        "avgAccuracy",
+        "latestIq",
+        "peakIq",
+        "iqTestsTaken",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Immutable completed chess match record tracking ELO rating delta and move accuracy analytics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["solo", "multiplayer", "local"],
+          "description": "Game mode played."
+        },
+        "opponentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Opponent name or bot title."
+        },
+        "opponentElo": {
+          "type": "number",
+          "description": "Opponent ELO rating at match time."
+        },
+        "playerColor": {
+          "type": "string",
+          "enum": ["w", "b"],
+          "description": "Side played by the user."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["win", "loss", "draw"],
+          "description": "Outcome from the user's perspective."
+        },
+        "termination": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "How the match ended (Checkmate, Resignation, Stalemate, etc.)."
+        },
+        "eloBefore": {
+          "type": "number",
+          "description": "User ELO rating before the match."
+        },
+        "eloAfter": {
+          "type": "number",
+          "description": "User ELO rating after the match."
+        },
+        "eloDelta": {
+          "type": "number",
+          "description": "Net ELO points gained or lost."
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "Calculated move accuracy percentage (0-100)."
+        },
+        "movesCount": {
+          "type": "number",
+          "description": "Total plies played in the match."
+        },
+        "brilliantMoves": {
+          "type": "number",
+          "description": "Count of engine-level optimal moves."
+        },
+        "blunders": {
+          "type": "number",
+          "description": "Count of major tactical blunders."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of match completion."
+        }
+      },
+      "required": [
+        "userId",
+        "mode",
+        "opponentName",
+        "opponentElo",
+        "playerColor",
+        "outcome",
+        "termination",
+        "eloBefore",
+        "eloAfter",
+        "eloDelta",
+        "accuracy",
+        "movesCount",
+        "brilliantMoves",
+        "blunders",
+        "createdAt"
+      ]
+    },
+    "IqTestResult": {
+      "title": "IqTestResult",
+      "description": "Immutable cognitive IQ assessment session measuring spatial, logic, working memory, and processing speed over time.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "iqScore": {
+          "type": "number",
+          "description": "Calibrated Cognitive IQ Index (76-144)."
+        },
+        "percentile": {
+          "type": "number",
+          "description": "Population percentile estimate (1-99)."
+        },
+        "spatialScore": {
+          "type": "number",
+          "description": "Spatial board geometry domain score (0-100)."
+        },
+        "logicScore": {
+          "type": "number",
+          "description": "Matrix and pattern reasoning domain score (0-100)."
+        },
+        "memoryScore": {
+          "type": "number",
+          "description": "Working memory sequence recall score (0-100)."
+        },
+        "speedScore": {
+          "type": "number",
+          "description": "Processing speed and tactical calculation score (0-100)."
+        },
+        "correctCount": {
+          "type": "number",
+          "description": "Number of correct answers."
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Total questions in the assessment."
+        },
+        "avgResponseSec": {
+          "type": "number",
+          "description": "Average response time in seconds."
+        },
+        "eloAtTest": {
+          "type": "number",
+          "description": "Player's chess ELO rating at the time of taking the IQ test."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of IQ assessment completion."
+        }
+      },
+      "required": [
+        "userId",
+        "iqScore",
+        "percentile",
+        "spatialScore",
+        "logicScore",
+        "memoryScore",
+        "speedScore",
+        "correctCount",
+        "totalQuestions",
+        "avgResponseSec",
+        "eloAtTest",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player profile document storing ELO rating, career statistics, and cognitive IQ summary."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Completed chess match history documents scoped by userId."
+    },
+    "/iqTests/{testId}": {
+      "schema": { "$ref": "#/entities/IqTestResult" },
+      "description": "Completed cognitive IQ assessment sessions scoped by userId for tracking improvement over time."
+    }
+  }
+}

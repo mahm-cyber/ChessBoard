@@ -1,0 +1,6 @@
+{
+  "name": "Sovereign Chess 3D",
+  "description": "An interactive 3D Staunton chess arena with realistic piece physics, live WebSocket multiplayer, an interactive beginner's academy, FIDE ELO rating analytics, and cognitive IQ tracking over time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

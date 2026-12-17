@@ -1,0 +1,192 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'elo', 'peakElo', 'gamesPlayed',
+        'wins', 'losses', 'draws', 'winStreak', 'bestWinStreak',
+        'avgAccuracy', 'latestIq', 'peakIq', 'iqTestsTaken',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'elo', 'peakElo', 'gamesPlayed',
+        'wins', 'losses', 'draws', 'winStreak', 'bestWinStreak',
+        'avgAccuracy', 'latestIq', 'peakIq', 'iqTestsTaken',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.uid == request.auth.uid &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+      data.elo is number && data.elo >= 400 && data.elo <= 3200 &&
+      data.peakElo is number && data.peakElo >= 400 && data.peakElo <= 3200 &&
+      data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 100000 &&
+      data.wins is number && data.wins >= 0 && data.wins <= 100000 &&
+      data.losses is number && data.losses >= 0 && data.losses <= 100000 &&
+      data.draws is number && data.draws >= 0 && data.draws <= 100000 &&
+      data.winStreak is number && data.winStreak >= 0 && data.winStreak <= 10000 &&
+      data.bestWinStreak is number && data.bestWinStreak >= 0 && data.bestWinStreak <= 10000 &&
+      data.avgAccuracy is number && data.avgAccuracy >= 0 && data.avgAccuracy <= 100 &&
+      data.latestIq is number && (data.latestIq == 0 || (data.latestIq >= 70 && data.latestIq <= 160)) &&
+      data.peakIq is number && (data.peakIq == 0 || (data.peakIq >= 70 && data.peakIq <= 160)) &&
+      data.iqTestsTaken is number && data.iqTestsTaken >= 0 && data.iqTestsTaken <= 10000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMatchRecord(data) {
+      return data.keys().hasAll([
+        'userId', 'mode', 'opponentName', 'opponentElo', 'playerColor',
+        'outcome', 'termination', 'eloBefore', 'eloAfter', 'eloDelta',
+        'accuracy', 'movesCount', 'brilliantMoves', 'blunders', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId', 'mode', 'opponentName', 'opponentElo', 'playerColor',
+        'outcome', 'termination', 'eloBefore', 'eloAfter', 'eloDelta',
+        'accuracy', 'movesCount', 'brilliantMoves', 'blunders', 'createdAt'
+      ]) &&
+      isValidId(data.userId) &&
+      data.userId == request.auth.uid &&
+      data.mode is string && data.mode.size() <= 16 && data.mode in ['solo', 'multiplayer', 'local'] &&
+      data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 48 &&
+      data.opponentElo is number && data.opponentElo >= 400 && data.opponentElo <= 3200 &&
+      data.playerColor is string && data.playerColor.size() == 1 && data.playerColor in ['w', 'b'] &&
+      data.outcome is string && data.outcome.size() <= 8 && data.outcome in ['win', 'loss', 'draw'] &&
+      data.termination is string && data.termination.size() >= 1 && data.termination.size() <= 48 &&
+      data.eloBefore is number && data.eloBefore >= 400 && data.eloBefore <= 3200 &&
+      data.eloAfter is number && data.eloAfter >= 400 && data.eloAfter <= 3200 &&
+      data.eloDelta is number && data.eloDelta >= -200 && data.eloDelta <= 200 &&
+      data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100 &&
+      data.movesCount is number && data.movesCount >= 0 && data.movesCount <= 500 &&
+      data.brilliantMoves is number && data.brilliantMoves >= 0 && data.brilliantMoves <= 500 &&
+      data.blunders is number && data.blunders >= 0 && data.blunders <= 500 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidIqTestResult(data) {
+      return data.keys().hasAll([
+        'userId', 'iqScore', 'percentile', 'spatialScore', 'logicScore',
+        'memoryScore', 'speedScore', 'correctCount', 'totalQuestions',
+        'avgResponseSec', 'eloAtTest', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId', 'iqScore', 'percentile', 'spatialScore', 'logicScore',
+        'memoryScore', 'speedScore', 'correctCount', 'totalQuestions',
+        'avgResponseSec', 'eloAtTest', 'createdAt'
+      ]) &&
+      isValidId(data.userId) &&
+      data.userId == request.auth.uid &&
+      data.iqScore is number && data.iqScore >= 70 && data.iqScore <= 160 &&
+      data.percentile is number && data.percentile >= 1 && data.percentile <= 99 &&
+      data.spatialScore is number && data.spatialScore >= 0 && data.spatialScore <= 100 &&
+      data.logicScore is number && data.logicScore >= 0 && data.logicScore <= 100 &&
+      data.memoryScore is number && data.memoryScore >= 0 && data.memoryScore <= 100 &&
+      data.speedScore is number && data.speedScore >= 0 && data.speedScore <= 100 &&
+      data.correctCount is number && data.correctCount >= 0 && data.correctCount <= 20 &&
+      data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 20 &&
+      data.avgResponseSec is number && data.avgResponseSec >= 0.5 && data.avgResponseSec <= 300 &&
+      data.eloAtTest is number && data.eloAtTest >= 400 && data.eloAtTest <= 3200 &&
+      data.createdAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Record Match ELO & Statistics
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'elo', 'peakElo', 'gamesPlayed', 'wins', 'losses',
+            'draws', 'winStreak', 'bestWinStreak', 'avgAccuracy', 'updatedAt'
+          ]) ||
+          // Action 2: Record Cognitive IQ Assessment Summary
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'latestIq', 'peakIq', 'iqTestsTaken', 'updatedAt'
+          ]) ||
+          // Action 3: Update Display Name
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /matches/{matchId} ---
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(matchId)
+        && isValidMatchRecord(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --- Collection: /iqTests/{testId} ---
+    match /iqTests/{testId} {
+      allow get: if isSignedIn() && isValidId(testId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(testId)
+        && isValidIqTestResult(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
